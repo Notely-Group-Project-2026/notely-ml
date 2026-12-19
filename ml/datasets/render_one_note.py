@@ -33,14 +33,10 @@ def render_single_note_wav(
     if not soundfont_path.exists():
         raise FileNotFoundError(f"Nie znaleziono SoundFontu: {soundfont_path}")
 
-    # Upewniamy się, że katalog docelowy dla pliku WAV istnieje.
     output_wav_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # 1. Budujemy w pamięci prosty plik MIDI z jedną ścieżką (track).
-    # Domyślne tempo MIDI to 120 BPM (2 uderzenia/s). Przy ticks_per_beat=480
-    # jedna sekunda odpowiada dokładnie 960 tickom.
     ticks_per_beat = 480
-    ticks_per_sec = ticks_per_beat * 2  # 960 ticków = 1.0 s przy 120 BPM
+    ticks_per_sec = ticks_per_beat * 2  # 960 ticków = 1s przy 120 BPM
 
     midi_file = mido.MidiFile(ticks_per_beat=ticks_per_beat)
     track = mido.MidiTrack()
@@ -49,27 +45,23 @@ def render_single_note_wav(
     pre_delay_ticks = int(round(pre_delay_sec * ticks_per_sec))
     duration_ticks = int(round(duration_sec * ticks_per_sec))
 
-    # Wybór brzmienia fortepianu (program_change na kanale 0)
     track.append(mido.Message("program_change", program=program, time=0))
-    # Wciśnięcie klawisza (note_on) po ewentualnym krótkim opóźnieniu
     track.append(
         mido.Message("note_on", note=midi_note, velocity=velocity, time=pre_delay_ticks)
     )
-    # Puszczenie klawisza (note_off) po duration_sec sekundach
     track.append(
         mido.Message("note_off", note=midi_note, velocity=0, time=duration_ticks)
     )
 
-    # 2. Zapisujemy MIDI do pliku tymczasowego i renderujemy go przez FluidSynth.
-    # Plik tymczasowy usuwa się automatycznie po wyjściu z bloku `with`.
+
     with tempfile.NamedTemporaryFile(suffix=".mid", delete=True) as tmp_midi:
         midi_file.save(tmp_midi.name)
 
         cmd = [
             "fluidsynth",
-            "-ni",                  # -n: bez MIDI na żywo, -i: bez powłoki interaktywnej
-            "-F", str(output_wav_path),  # zapis wyniku bezpośrednio do pliku WAV
-            "-r", str(sr),          # częstotliwość próbkowania
+            "-ni",                  # -n: bez MIDI na zywo, -i: bez powloki interaktywnej
+            "-F", str(output_wav_path),  # zapis do WAV
+            "-r", str(sr),          # czestotliwosc probkowania
             str(soundfont_path),
             tmp_midi.name,
         ]

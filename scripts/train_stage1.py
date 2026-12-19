@@ -1,4 +1,4 @@
-"""Skrypt treningowy dla Etapu 1: klasyfikacja pojedynczych nut fortepianowych + ciszy."""
+"""Skrypt treningowy dla Etapu 1. Model wychwytywania pojedynczych dzwiekow"""
 
 from pathlib import Path
 import time
